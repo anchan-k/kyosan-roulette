@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>特別協賛品ルーレット</title>
+<meta name="claude:search" content="特別協賛品を抽選するルーレットゲーム。ワードを事前に入力・保存しておき、金色の大きなルーレットを回して当選品を発表する。深紅の緞帳と金の電飾の豪華な舞台デザインで、効果音、紙吹雪、全画面の本番表示、当選履歴つき。プライズホイール、抽選ルーレット、prize wheel spinner。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+/* 深紅の緞帳の舞台に、金の大ルーレット。昼夜どちらのテーマでも同じ舞台 */
+:root{color-scheme:dark;--wine:#4a0616;--deep:#2b030c;--red:#b5122b;--gold:#e9bd5b;--pale:#fff0c9;--ink:#fff4e0;--soft:#ecc9b4;--metal:linear-gradient(180deg,#fff3c4,#e8b84e 38%,#a86a17 62%,#f6d98a);--min:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--wine)}
+body{margin:0;min-height:100dvh;color:var(--ink);font:500 16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip;background:radial-gradient(ellipse 70% 640px at 50% 330px,#ff6a4a66,transparent),repeating-linear-gradient(90deg,#4a0414 0,#8d0f26 26px,#b0182f 40px,#7a0b1f 58px,#3d0310 84px);background-attachment:scroll}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid #e9bd5b88;background:#2b030ccc;border-radius:8px;padding:6px 16px;font-weight:700}
+button:hover{border-color:var(--pale);background:#5c0a1c}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.val{height:64px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='64'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23590818'/%3E%3Cstop offset='1' stop-color='%23c31d36'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0H180V14Q90 104 0 14Z' fill='%23000' opacity='.3' transform='translate(0 5)'/%3E%3Cpath d='M0 0H180V12Q90 96 0 12Z' fill='url(%23g)'/%3E%3Cpath d='M0 3Q90 62 180 3M0 0Q90 36 180 0' fill='none' stroke='%23400410' stroke-width='3' opacity='.6'/%3E%3Cpath d='M0 12Q90 96 180 12' fill='none' stroke='%23e9bd5b' stroke-width='7'/%3E%3Cpath d='M0 15Q90 99 180 15' fill='none' stroke='%238a5312' stroke-width='5' stroke-dasharray='2 3'/%3E%3Ccircle cx='0' cy='11' r='10' fill='%23f3d07a'/%3E%3Ccircle cx='180' cy='11' r='10' fill='%23f3d07a'/%3E%3C/svg%3E") 50% 0 repeat-x}
+header{text-align:center;padding:2px 16px 10px}
+h1{margin:0;font:800 clamp(28px,7.6vw,60px)/1.15 var(--min);letter-spacing:.03em;white-space:nowrap;background:linear-gradient(180deg,#fffbe6 12%,#f7d37a 48%,#c98a2b 60%,#ffe9a8 88%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #3a0410) drop-shadow(0 5px 10px #0008)}
+.tools{position:absolute;top:10px;right:max(12px,env(safe-area-inset-right,0px));display:flex;gap:8px;z-index:3}
+.tools button{padding:6px 12px;font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr);max-width:1500px;margin:auto}
+.stage{--d:clamp(290px,min(92vw,100dvh - 330px),900px);display:flex;flex-direction:column;align-items:center;padding:4px 0 28px}
+#wheel{position:relative;width:var(--d);height:var(--d);flex:none;z-index:1;filter:none}
+#wheel::before{content:"";position:absolute;inset:3% 1% -3%;border-radius:50%;background:#1a010799}
+#wheel>svg,#face{position:absolute}
+#wheel>svg{inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#face{inset:10%;width:80%;height:80%;border-radius:50%;will-change:transform}
+.a,.b{animation:bulb 1s steps(1) infinite}.b{animation-delay:-.5s}
+.run .a,.run .b{animation-duration:.24s}.run .b{animation-delay:-.12s}
+@keyframes bulb{0%{opacity:1}50%{opacity:.28}}
+#pin{transform-origin:0 -100px}
+.pod{position:relative;width:min(94vw,calc(var(--d)*.92),620px);min-width:min(300px,94vw);margin-top:calc(var(--d)*-.035);padding:calc(var(--d)*.035 + 14px) calc(var(--d)*.11) 18px;text-align:center}
+.pod::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#3c0411,#96122a 22%,#c0243c 50%,#8a0f25 78%,#360310);clip-path:polygon(9% 0,91% 0,100% 100%,0 100%)}
+.pod::after{content:"";position:absolute;inset:auto -3% -12px;height:14px;border-radius:3px;background:var(--metal)}
+.pod>*{position:relative}
+#now{height:44px;line-height:42px;margin:0 0 12px;padding:0 12px;border:1px solid #a86a17;border-radius:5px;background:var(--deep);color:var(--pale);font-weight:900;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spin{white-space:nowrap;width:100%;max-width:380px;min-height:64px;border:0;border-radius:99px;background:var(--metal);color:#4a0616;font:800 clamp(20px,5vw,27px)/1 var(--min);box-shadow:0 6px 0 #6d420c,0 12px 18px #0007;transition:transform .1s}
+#spin:hover{filter:brightness(1.07)}#spin:active{transform:translateY(4px)}
+</style>
+<div class="val"></div>
+<div class="tools"><button id="snd" aria-pressed="true">音 オン</button><button id="show">本番表示</button></div>
+<header><h1>特別協賛品ルーレット</h1></header>
+<main>
+<section class="stage" aria-label="ルーレット">
+  <div id="wheel">
+    <canvas id="face" role="img" aria-label="ルーレット盤"></canvas>
+    <svg viewBox="-110 -110 220 220" aria-hidden="true">
+      <defs>
+        <linearGradient id="au" x1=".15" y1="0" x2=".85" y2="1"><stop stop-color="#fff6cf"/><stop offset=".28" stop-color="#e6b349"/><stop offset=".5" stop-color="#8f5710"/><stop offset=".72" stop-color="#f4d27c"/><stop offset="1" stop-color="#9a6216"/></linearGradient>
+        <linearGradient id="au2" x1=".85" y1="1" x2=".15" y2="0"><stop stop-color="#fff6cf"/><stop offset=".4" stop-color="#d79d35"/><stop offset="1" stop-color="#7d4a0c"/></linearGradient>
+        <radialGradient id="ruby" cx=".35" cy=".3"><stop stop-color="#ff9aa6"/><stop offset=".4" stop-color="#d9142f"/><stop offset="1" stop-color="#5c0413"/></radialGradient>
+        <linearGradient id="gl" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      </defs>
+      <path d="M-84 -20A87 87 0 0 1 84 -20Q0 -52 -84 -20Z" fill="url(#gl)"/>
+      <circle r="99" fill="none" stroke="url(#au)" stroke-width="22"/>
+      <circle r="99" fill="none" stroke="#5a0717" stroke-width="12.5"/>
+      <circle r="105.4" fill="none" stroke="#5e360a" stroke-width=".6"/><circle r="92.6" fill="none" stroke="#5e360a" stroke-width=".6"/>
+      <circle r="88.4" fill="none" stroke="url(#au2)" stroke-width="2.4"/>
+      <g id="bulbs"></g>
+      <circle r="18" cy="1.5" fill="#0006"/><circle r="17" fill="url(#au)"/><circle r="13.4" fill="url(#au2)"/><circle r="11" fill="#7a0b1f"/>
+      <path id="star" fill="url(#au)"/>
+      <g id="pin"><path d="M0 -76 L-10.5 -101 A11.5 11.5 0 1 1 10.5 -101Z" fill="#0006" transform="translate(1.5 2)"/><path d="M0 -77 L-10.5 -101 A11.5 11.5 0 1 1 10.5 -101Z" fill="url(#au)" stroke="#6b400a" stroke-width=".7"/><circle cy="-104.5" r="6.4" fill="url(#ruby)" stroke="#7d4a0c"/></g>
+    </svg>
+  </div>
+  <div class="pod"><p id="now"></p><button id="spin">ルーレットを回す</button></div>
+</section>
+<style>
+.panel{background:var(--deep);border-top:4px solid var(--gold);padding:22px max(16px,4vw) 40px}
+.panel section{max-width:680px;margin:0 auto 30px}
+h2{font:800 23px/1.3 var(--min);color:var(--gold);margin:0 0 10px;display:flex;align-items:baseline;gap:10px}
+h2 span{font:500 14px "Zen Kaku Gothic New",sans-serif;color:var(--soft)}
+.panel p{margin:0 0 10px;font-size:14px;color:var(--soft)}
+.panel input[type=text],textarea,select{width:100%;min-height:44px;border:1px solid #a86a17;border-radius:7px;background:#fff8e8;color:#3a0712;padding:8px 12px;font-size:16px;font-weight:700}
+::placeholder{color:#8a5a55;font-weight:500;opacity:1}
+textarea{display:block;resize:vertical;line-height:1.5}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.go{background:var(--gold);color:#3a0712;border-color:var(--gold)}.go:hover{background:var(--pale)}
+#rows{list-style:none;margin:14px 0 0;padding:0}
+#rows li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:6px}
+#rows input[type=checkbox]{width:24px;height:24px;margin:auto;accent-color:var(--gold)}
+#rows .off input[type=text]{background:#5b2530;color:#f0cfc4;text-decoration:line-through}
+#rows button,.mini{padding:6px 12px;font-size:14px}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.opt input{width:24px;height:24px;accent-color:var(--gold);flex:none}
+.opt select{width:auto}
+#sets,#hist{list-style:none;padding:0;margin:10px 0 0}
+#sets li,#hist li{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #6b2030}
+#sets b,#hist b{flex:1;overflow-wrap:anywhere}#sets small,#hist small{color:var(--soft);font-size:13px;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#fff3d6;color:#3a0712;border-radius:10px;padding:8px 10px 8px 18px;font-weight:700;z-index:9;box-shadow:0 8px 24px #000a;max-width:calc(100vw - 24px);min-height:52px}
+#toast button{background:var(--red);color:#fff;border:0;white-space:nowrap}
+@media(min-width:1000px){main{grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding-right:20px}.stage{--d:clamp(290px,min(100vw - 480px,100dvh - 330px),900px)}.panel{border:2px solid var(--gold);border-radius:12px;padding:22px 20px 6px;margin-bottom:24px;max-height:calc(100dvh - 170px);min-height:520px;overflow-y:auto}}
+.live{overflow:hidden}.live main{display:block;padding:0}.live .panel,.live #snd{display:none}.live .stage{--d:clamp(290px,min(94vw,100dvh - 318px),1400px);padding-bottom:0}
+</style>
+<aside class="panel" aria-label="設定">
+  <section>
+    <h2>ルーレットのワード <span id="cnt"></span></h2>
+    <p id="smp">いま入っているのは見本です。「すべて消す」で空にしてから、本番のワードを入れてください。</p>
+    <textarea id="add" rows="3" aria-label="追加するワード" placeholder="ワードを入力（改行すると、まとめて追加できます）"></textarea>
+    <div class="row"><button class="go" id="addb">追加する</button><button id="mix">並びをまぜる</button><button id="clr">すべて消す</button></div>
+    <ul id="rows"></ul>
+    <p id="sav" role="status"></p>
+  </section>
+  <section>
+    <h2>回し方</h2>
+    <label class="opt"><input type="checkbox" id="rm">当たったワードを次の回から外す</label>
+    <label class="opt">回る長さ<select id="len"><option value="5">短め（5秒）</option><option value="9">標準（9秒）</option><option value="15">じらす（15秒）</option></select></label>
+  </section>
+  <section>
+    <h2>保存したリスト</h2>
+    <p>いまのワードに名前を付けて残し、あとで呼び出せます。</p>
+    <div class="row" style="flex-wrap:nowrap"><input type="text" id="nm" aria-label="リスト名" placeholder="例：忘年会 第1部"><button class="go" id="keep" style="white-space:nowrap">保存する</button></div>
+    <ul id="sets"></ul>
+  </section>
+  <section>
+    <h2>当選結果</h2>
+    <p id="noh">回すと、ここに当選したワードが順番に残ります。</p>
+    <ul id="hist"></ul>
+    <div class="row" id="hb"><button class="mini" id="cp">結果をコピー</button><button class="mini" id="hc">結果を消す</button></div>
+  </section>
+</aside>
+</main>
+<style>
+dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#2b030cf2;color:var(--ink);overflow:hidden}
+dialog[open]{display:grid;place-items:center}
+dialog::backdrop{background:none}
+.ray{position:absolute;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax;background:repeating-conic-gradient(#e9bd5b55 0 7deg,#b5122b22 7deg 15deg);border-radius:50%;animation:turn 50s linear infinite}
+@keyframes turn{to{transform:rotate(1turn)}}
+.plate{position:relative;width:min(92vw,1000px);padding:clamp(26px,5vw,60px) clamp(18px,5vw,64px);text-align:center;background:radial-gradient(ellipse at 50% 20%,#c51f39,#7a0b1f 75%);border:10px solid;border-image:linear-gradient(135deg,#fff6cf,#d79d35 30%,#8f5710 50%,#f4d27c 70%,#9a6216) 1;box-shadow:0 0 0 3px #4a0616,0 0 0 6px #e9bd5b,0 30px 80px #000c;animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+.plate p{margin:0;font:800 clamp(20px,4vw,36px)/1.3 var(--min);color:var(--gold)}
+#won{margin:clamp(14px,3vw,34px) 0;font-weight:900;line-height:1.25;color:#fffaf0;overflow-wrap:anywhere;word-break:auto-phrase;text-wrap:balance;text-shadow:0 3px 0 #4a0616}
+.plate button{min-width:180px;min-height:54px;font-size:18px}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+</style>
+<dialog id="dlg" aria-labelledby="won"><div class="ray"></div><div class="plate"><p>特別協賛品 決定</p><div id="won"></div><button class="go" id="ok">ルーレットに戻る</button></div><canvas id="fx"></canvas></dialog>
+<div id="toast" role="status" hidden><span></span><button>元に戻す</button></div>
+<script>
+{
+const $=i=>document.getElementById(i), TAU=Math.PI*2, KEY='kyosan-roulette-v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const mk=n=>({id:uid(),n,on:true});
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// st: 現在の盤面  sets: 名前を付けて保存したリスト
+let st={t:0,smp:true,rm:true,len:9,hist:[],items:['黒毛和牛すき焼きセット','温泉旅行ペア宿泊券','高級シャンパン','ずわい蟹 2kg','ワイヤレスイヤホン','日本酒飲み比べセット','お食事券 1万円分','季節のフルーツ盛り'].map(mk)};
+let sets=[], snd=true, rot=0, busy=false, live=[], db=null, late=null;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s?.st?.items)st=s.st;if(s?.sets)sets=s.sets}catch{}
+
+/* ---- 保存 ---- */
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,sets}));return true}catch{return false}};
+let tm,chain=Promise.resolve();
+const note=m=>$('sav').textContent=m;
+const push=()=>{const c=JSON.parse(JSON.stringify(st));chain=chain.then(()=>db.doc('wheel/current').set(c)).then(()=>note('保存しました。次に開いたときも残っています。'),()=>note('この端末のブラウザにだけ保存しています。'))};
+function save(){st.t=Date.now();const ok=local();clearTimeout(tm);if(db){note('保存しています…');tm=setTimeout(push,500)}else note(ok?'この端末のブラウザに保存しました。':'保存できませんでした。ページを閉じると消えます。')}
+const editing=()=>$('rows').contains(document.activeElement)&&document.activeElement.type==='text';
+function adopt(){if(late&&late.t>st.t&&!busy&&!editing()){st=JSON.parse(JSON.stringify(late));local();all()}if(!busy)late=null}
+const putSet=s=>db?.doc('lists/'+s.id).set({name:s.name,items:s.items,t:s.t}).then(()=>{s.p=0;local()},()=>{});
+async function connect(){
+  db=await window.claude?.use?.('db')??null; if(!db)return;
+  let first=true;
+  db.doc('wheel/current').onSnapshot(s=>{
+    if(s.metadata?.fromCache)return;
+    if(s.exists){late=s.data();if(!editing())adopt()}
+    if(first){first=false;if(st.t&&(!s.exists||s.data().t<st.t))push()}
+  },()=>{});
+  let f2=true;
+  db.collection('lists').onSnapshot(q=>{
+    if(q.metadata?.fromCache)return;
+    const got=q.docs.map(d=>({id:d.id,...d.data()})),ids=new Set(got.map(s=>s.id)),mine=sets.filter(s=>s.p&&!ids.has(s.id));
+    sets=[...got,...mine].sort((a,b)=>b.t-a.t);local();drawSets();
+    if(f2){f2=false;mine.forEach(putSet)}
+  },()=>{});
+}
+
+/* ---- 盤面 ---- */
+const COL=[['#c4152f','#6d0719','#fff6dc'],['#fff1cb','#e2bd76','#5a0717'],['#1d4c9c','#0b2455','#fff6dc'],['#eebf56','#b57a1f','#4a0616']],ALT=['#0f7d5f','#063d2f','#fff6dc'];
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif';
+const seg=self.Intl?.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null;
+function halves(s){ // 単語の切れ目のうち、まん中に近い所で2行に分ける
+  const m=s.length/2,B=seg?[...seg.segment(s)].map(x=>x.index).filter(Boolean):[];
+  let k=Math.ceil(m),best=s.length*.32;
+  for(const i of B){const d=Math.abs(i-m)-(/[\s　・]/.test(s[i])||/[\s　・]/.test(s[i-1])?s.length*.15:0);if(d<best&&!/[ーっゃゅょッャュョ、。）」]/.test(s[i])){best=d;k=i}}
+  return[s.slice(0,k).trim(),s.slice(k).trim()].filter(Boolean)}
+function face(){
+  live=st.items.filter(i=>i.on&&i.n.trim());
+  const c=$('face'),w=c.clientWidth;if(!w)return;
+  const S=Math.round(w*Math.min(2,devicePixelRatio||1));c.width=c.height=S;
+  const g=c.getContext('2d'),R=S/2,n=live.length;g.translate(R,R);
+  if(!n){g.fillStyle='#7a0b1f';g.arc(0,0,R,0,TAU);g.fill();now();return}
+  const a=TAU/n;
+  live.forEach((it,i)=>{
+    const k=i===n-1&&n>1&&i%4===0?ALT:COL[i%4];
+    g.save();g.rotate(i*a-Math.PI/2);
+    const gr=g.createRadialGradient(0,0,R*.15,0,0,R);gr.addColorStop(0,k[1]);gr.addColorStop(.75,k[0]);gr.addColorStop(1,k[1]);
+    g.beginPath();g.moveTo(0,0);g.arc(0,0,R,0,a);g.closePath();g.fillStyle=gr;g.fill();
+    // 文字：外周から中心へ。1行と2行のうち大きく入る方を使う
+    g.rotate(a/2);const tan=n<3?9:Math.tan(a/2);
+    // 扇形は中心ほど狭いので、内側の端でもはみ出さない大きさにする
+    const fit=T=>{g.font='900 100px '+FONT;const mw=Math.max(...T.map(x=>g.measureText(x).width))/100;return Math.min(R*.125,R*.67/mw,R*.9*tan/(T.length*.58+mw*tan))};
+    let L=[it.n.trim()],z=fit(L);if(L[0].length>5){const T=halves(L[0]),y=fit(T);if(y>z*1.08){L=T;z=y}}
+    g.font=`900 ${z}px ${FONT}`;g.fillStyle=k[2];g.textAlign='right';g.textBaseline='middle';
+    L.forEach((x,j)=>g.fillText(x,R*.9,(j-(L.length-1)/2)*z*1.14));
+    g.restore();
+  });
+  for(let i=0;i<n;i++){g.save();g.rotate(i*a-Math.PI/2);if(n>1){g.strokeStyle='#f3d07a';g.lineWidth=R*.009;g.beginPath();g.moveTo(0,0);g.lineTo(R,0);g.stroke()}g.fillStyle='#fff3c4';g.beginPath();g.arc(R*.955,0,R*.017,0,TAU);g.fill();g.restore()}
+  now();
+}
+const at=()=>Math.floor((((-rot%360)+360)%360)/360*live.length)%live.length;
+function now(){$('now').textContent=live.length?live[at()].n:'ワードを入れてください';$('spin').disabled=busy||!live.length}
+
+/* ---- 音 ---- */
+let ac;
+const wake=()=>{if(snd){try{ac??=new AudioContext();ac.resume()}catch{}}};
+function tone(f,t,d,v,type='triangle'){if(!snd||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.008);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}
+const tick=()=>{tone(1500,0,.045,.13,'square');tone(420,0,.05,.16)};
+const fanfare=()=>{[[523,0,.16],[523,.17,.1],[523,.29,.1],[698,.41,.32],[659,.75,.14],[698,.9,.14],[784,1.05,.16]].forEach(([f,t,d])=>[1,1.26,1.5].forEach(m=>tone(f*m,t,d+.12,.07,'sawtooth')));[698,880,1047,1397].forEach(f=>tone(f,1.24,2,.09,'sawtooth'));[2093,2637,3136,4186].forEach((f,i)=>tone(f,1.3+i*.09,.9,.05,'sine'))};
+
+/* ---- 回す ---- */
+function rnd(n){const m=Math.floor(2**32/n)*n,b=new Uint32Array(1);do crypto.getRandomValues(b);while(b[0]>=m);return b[0]%n}
+function spin(){
+  if(busy||!live.length||$('dlg').open)return;
+  wake();clearToast();document.activeElement?.blur();
+  const n=live.length,i=rnd(n),a=360/n,goal=(i+.5+(Math.random()-.5)*.84)*a,sec=+st.len||9;
+  const from=rot,dist=360*Math.round(sec*.85+1)+((((-goal-from)%360)+360)%360);
+  busy=true;$('wheel').classList.add('run');$('spin').textContent='回転中…';lock();
+  let last=at(),kick=0,heard=0;const t0=performance.now();
+  const f=t=>{
+    const p=Math.min(1,Math.max(0,(t-t0)/sec/1000));
+    rot=from+dist*(1-(1-p)**3.6);$('face').style.transform=`rotate(${rot}deg)`;
+    const k=at();if(k!==last){last=k;kick=1;$('now').textContent=live[k].n;if(t-heard>38){heard=t;tick()}}
+    kick*=.8;$('pin').setAttribute('transform',`rotate(${-13*kick} 0 -104)`);
+    p<1?requestAnimationFrame(f):setTimeout(()=>finish(live[i]),700);
+  };
+  requestAnimationFrame(f);
+}
+function finish(it){
+  rot%=360;st.hist.push({id:it.id,n:it.n,at:Date.now()});if(st.rm)it.on=false;save();
+  const w=$('won'),W=Math.min(innerWidth*.92,1000)*.8;w.textContent=it.n;w.style.fontSize=Math.max(30,Math.min(104,W*1.75/it.n.length,W/5))+'px';
+  $('dlg').showModal();$('ok').focus();fanfare();if(!calm)confetti();
+}
+$('dlg').onclose=()=>{busy=false;$('wheel').classList.remove('run');$('spin').textContent='ルーレットを回す';adopt();all();$('spin').focus({preventScroll:true})};
+$('ok').onclick=()=>$('dlg').close();
+function confetti(){
+  const c=$('fx'),g=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,K=['#ffe9a8','#e9bd5b','#fff8e8','#ff5a6e','#c98a2b'];
+  const P=Array.from({length:Math.min(220,W/4+60)},(_,i)=>{const l=i%2;return{x:l?-10:W+10,y:H*.75,u:(l?1:-1)*W*(.1+Math.random()*.75),v:-H*(.7+Math.random()*.9),s:6+Math.random()*9,r:Math.random()*6,q:3+Math.random()*8,k:K[i%5]}});
+  let t0=performance.now(),b=t0;const f=t=>{const d=Math.min(.04,(t-b)/1000);b=t;g.clearRect(0,0,W,H);if(t-t0>7000||!$('dlg').open)return;
+    for(const p of P){p.u*=1-1.1*d;p.v=Math.min(H*.28,p.v+H*1.1*d);p.x+=p.u*d;p.y+=p.v*d;p.r+=p.q*d;g.save();g.translate(p.x,p.y);g.rotate(p.r*.5);g.scale(1,Math.cos(p.r));g.fillStyle=p.k;g.fillRect(-p.s/2,-p.s*.32,p.s,p.s*.64);g.restore()}
+    requestAnimationFrame(f)};requestAnimationFrame(f);
+}
+
+/* ---- 編集 ---- */
+let undo,tt;
+function toast(m,u){$('toast').firstChild.textContent=m;undo=u;$('toast').lastChild.hidden=!u;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(clearToast,u?9000:3000)}
+function clearToast(){$('toast').hidden=true}
+$('toast').lastChild.onclick=()=>{undo?.();clearToast()};
+const change=(m,fn)=>{if(busy)return;const b=JSON.stringify(st);fn();save();all();if(m)toast(m,()=>{if(busy)return;st=JSON.parse(b);save();all()})};
+const count=()=>{const n=st.items.filter(i=>i.on&&i.n.trim()).length;$('cnt').textContent=`${n}件が盤面に表示中`;$('smp').hidden=!st.smp};
+const lock=()=>document.querySelectorAll('.panel button,.panel input:not(#nm),.panel select').forEach(e=>e.disabled=busy);
+let ft;
+function drawRows(){
+  $('rows').replaceChildren(...st.items.map((it,i)=>{
+    const li=el('li',{className:it.on?'':'off'}),
+    ck=el('input',{type:'checkbox',checked:it.on,title:'盤面に出す',ariaLabel:it.n+'を盤面に出す',onchange(){it.on=ck.checked;li.className=it.on?'':'off';save();face();count()}}),
+    tx=el('input',{type:'text',value:it.n,ariaLabel:`ワード${i+1}`,oninput(){it.n=tx.value;st.smp=false;save();count();clearTimeout(ft);ft=setTimeout(face,150)},onkeydown(e){if(e.key==='Enter'&&!e.isComposing)(li.nextElementSibling?.querySelector('[type=text]')||$('add')).focus()},onblur(){setTimeout(adopt)}}),
+    x=el('button',{textContent:'削除',ariaLabel:it.n+'を削除',onclick(){change(`「${it.n}」を削除しました`,()=>st.items=st.items.filter(o=>o!==it))}});
+    li.append(ck,tx,x);return li}));
+}
+function drawSets(){
+  $('sets').replaceChildren(...sets.map(s=>el('li',{},el('b',{textContent:s.name}),el('small',{textContent:s.items.length+'件'}),
+    el('button',{className:'mini',textContent:'呼び出す',disabled:busy,onclick(){change(`「${s.name}」を呼び出しました`,()=>{st.items=s.items.map(mk);st.smp=false})}}),
+    el('button',{className:'mini',textContent:'削除',disabled:busy,ariaLabel:s.name+'を削除',onclick(){sets=sets.filter(o=>o!==s);local();drawSets();db?.doc('lists/'+s.id).delete().catch(()=>{});toast(`「${s.name}」を削除しました`,()=>{s.p=1;sets=[s,...sets.filter(o=>o.id!==s.id)];local();drawSets();putSet(s)})}}))));
+}
+function drawHist(){
+  const h=st.hist;$('noh').hidden=!!h.length;$('hb').hidden=!h.length;
+  $('hist').replaceChildren(...h.map((r,i)=>{const it=st.items.find(o=>o.id===r.id);return el('li',{},el('small',{textContent:`${i+1}回目`}),el('b',{textContent:r.n}),...(it&&!it.on?[el('button',{className:'mini',textContent:'盤面に戻す',onclick(){change('',()=>it.on=true)}})]:[]))}).reverse());
+}
+function all(){$('rm').checked=st.rm;$('len').value=st.len;drawRows();drawSets();drawHist();count();face();lock()}
+function add(){const L=$('add').value.split(/\r?\n/).map(s=>s.replace(/\t+/g,' ').trim()).filter(Boolean);if(!L.length){$('add').focus();return}change('',()=>{st.items.push(...L.map(mk));st.smp=false});$('add').value='';toast(L.length+'件を追加しました')}
+$('addb').onclick=add;
+$('add').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing)add()};
+$('mix').onclick=()=>change('並びをまぜました',()=>{const A=st.items;for(let i=A.length-1;i>0;i--){const j=rnd(i+1);[A[i],A[j]]=[A[j],A[i]]}});
+$('clr').onclick=()=>change('ワードをすべて消しました',()=>{st.items=[];st.smp=false});
+$('rm').onchange=e=>{st.rm=e.target.checked;save()};
+$('len').onchange=e=>{st.len=+e.target.value;save()};
+$('keep').onclick=()=>{
+  const items=st.items.map(i=>i.n.trim()).filter(Boolean);if(!items.length)return toast('先にワードを入れてください');
+  const d=new Date(),base=$('nm').value.trim()||`${d.getMonth()+1}月${d.getDate()}日のリスト`;let name=base,k=2;while(sets.some(s=>s.name===name))name=`${base}（${k++}）`; // 同名でも上書きしない
+  const s={id:uid(),name,items,t:Date.now(),p:1};sets.unshift(s);local();drawSets();putSet(s);$('nm').value='';toast(`「${name}」を保存しました`)};
+$('hc').onclick=()=>change('当選結果を消しました',()=>st.hist=[]);
+$('cp').onclick=()=>navigator.clipboard.writeText(st.hist.map((r,i)=>`${i+1}回目\t${r.n}`).join('\n')).then(()=>toast('当選結果をコピーしました'),()=>toast('コピーできませんでした'));
+
+/* ---- 操作 ---- */
+$('spin').onclick=spin;
+$('snd').onclick=e=>{snd=!snd;e.target.textContent=snd?'音 オン':'音 オフ';e.target.setAttribute('aria-pressed',snd);if(!snd)ac?.suspend();else wake()};
+function stage(on){clearToast();document.body.classList.toggle('live',on);$('show').textContent=on?'編集に戻る':'本番表示';if(on){scrollTo(0,0);document.documentElement.requestFullscreen?.().catch(()=>{})}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('show').blur()}
+$('show').onclick=()=>stage(!document.body.classList.contains('live'));
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('live'))stage(false)});
+document.addEventListener('keydown',e=>{if($('dlg').open||e.repeat||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();spin()}else if(e.key==='Escape')stage(false)});
+
+$('bulbs').innerHTML=Array.from({length:32},(_,i)=>{const t=(i+.5)*TAU/32,x=(99*Math.sin(t)).toFixed(2),y=(-99*Math.cos(t)).toFixed(2);return `<circle cx="${x}" cy="${y}" r="3.2" fill="#8f5710"/><g class="${i%2?'a':'b'}"><circle cx="${x}" cy="${y}" r="5" fill="#ffd86b" opacity=".35"/><circle cx="${x}" cy="${y}" r="2.6" fill="#fffbe0"/></g>`}).join('');
+$('star').setAttribute('d','M'+Array.from({length:10},(_,i)=>{const r=i%2?3.6:8.8,t=i*TAU/10;return (r*Math.sin(t)).toFixed(2)+' '+(-r*Math.cos(t)).toFixed(2)}).join('L')+'Z');
+const ro=new ResizeObserver(()=>{if(!busy)face()});ro.observe($('face'));
+document.fonts?.ready.then(()=>{if(!busy)face()});
+document.fonts?.load('900 40px "Zen Kaku Gothic New"','豪華賞品').then(()=>{if(!busy)face()}).catch(()=>{});
+const boot=d=>{$('add').value=d.add||'';$('nm').value=d.nm||''};
+window.claude?.hot?.snapshot?.(()=>({add:$('add').value,nm:$('nm').value}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+all();note(st.t?'前回のワードを読み込みました。':'');connect().catch(()=>{});
+}
+</script>
+</body>
+</html>
