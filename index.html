@@ -92,6 +92,7 @@ textarea{display:block;resize:vertical;line-height:1.5}
 #rows button,.mini{padding:6px 12px;font-size:14px}
 .opt{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.opt input{width:24px;height:24px;accent-color:var(--gold);flex:none}
 .opt select{width:auto}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border:1px solid #e9bd5b88;border-radius:8px;color:var(--pale);font-weight:700;text-decoration:none}.btn:hover{background:#5c0a1c}
 #sets,#hist{list-style:none;padding:0;margin:10px 0 0}
 #sets li,#hist li{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #6b2030}
 #sets b,#hist b{flex:1;overflow-wrap:anywhere}#sets small,#hist small{color:var(--soft);font-size:13px;white-space:nowrap}
@@ -119,6 +120,12 @@ textarea{display:block;resize:vertical;line-height:1.5}
     <p>いまのワードに名前を付けて残し、あとで呼び出せます。</p>
     <div class="row" style="flex-wrap:nowrap"><input type="text" id="nm" aria-label="リスト名" placeholder="例：忘年会 第1部"><button class="go" id="keep" style="white-space:nowrap">保存する</button></div>
     <ul id="sets"></ul>
+  </section>
+  <section id="web" hidden>
+    <h2>このURLの内容を更新</h2>
+    <p>いまのワードを、このURLを開いた全員に表示します。更新できるのは、GitHubにログインした管理者だけです。</p>
+    <div class="row"><button class="go" id="wc">1. ワードをコピー</button><a class="btn" id="wo" target="_blank" rel="noopener" href="https://github.com/anchan-k/kyosan-roulette/edit/main/words.txt">2. 更新画面を開く</a></div>
+    <p style="margin-top:10px">開いた画面の文字をすべて選んで貼り付け、「Commit changes」を押すと、数分で全員の画面に反映されます。</p>
   </section>
   <section>
     <h2>当選結果</h2>
@@ -299,6 +306,27 @@ $('keep').onclick=()=>{
 $('hc').onclick=()=>change('当選結果を消しました',()=>st.hist=[]);
 $('cp').onclick=()=>navigator.clipboard.writeText(st.hist.map((r,i)=>`${i+1}回目\t${r.n}`).join('\n')).then(()=>toast('当選結果をコピーしました'),()=>toast('コピーできませんでした'));
 
+/* ---- 公開ワード（words.txt）を読み込む ---- */
+const WEB=location.hostname.endsWith('.github.io');
+async function pull(){
+  if(!WEB||busy||document.hidden||editing())return;
+  let x,lm;try{const r=await fetch('words.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;lm=Date.parse(r.headers.get('last-modified'))||0;x=await r.text()}catch{return}
+  if(busy||editing()||(lm&&lm<(st.lm||0)))return; // 配信の遅れで古い版が返ったら無視する
+  const W=x.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),v=W.join('\n');
+  if(!W.length)return;
+  if(v===st.pub){st.lm=lm;local();return}
+  const cur=st.items.map(i=>i.n.trim()).filter(Boolean),c=cur.join('\n');
+  st.pub=v;st.lm=lm;
+  if(c===v){local();return}
+  // この端末だけのワードは消さず、保存したリストに残す
+  if(st.t&&!st.smp&&c&&!sets.some(s=>s.items.join('\n')===c)){const d=new Date(),s={id:uid(),name:'更新前のワード（'+(d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+'）',items:cur,t:Date.now(),p:1};sets.unshift(s)}
+  const old=[...st.items]; // 同じワードは当選済みの状態を引き継ぐ
+  st.items=W.map(n=>{const i=old.findIndex(o=>o.n.trim()===n);return i<0?mk(n):old.splice(i,1)[0]});
+  st.smp=false;save();all();toast('最新のワードを読み込みました');
+}
+$('web').hidden=!WEB;
+$('wc').onclick=()=>navigator.clipboard.writeText(st.items.map(i=>i.n.trim()).filter(Boolean).join('\n')+'\n').then(()=>toast('コピーしました。次に更新画面を開いてください'),()=>toast('コピーできませんでした'));
+
 /* ---- 操作 ---- */
 $('spin').onclick=spin;
 $('snd').onclick=e=>{snd=!snd;e.target.textContent=snd?'音 オン':'音 オフ';e.target.setAttribute('aria-pressed',snd);if(!snd)ac?.suspend();else wake()};
@@ -315,7 +343,7 @@ document.fonts?.load('900 40px "Zen Kaku Gothic New"','豪華賞品').then(()=>{
 const boot=d=>{$('add').value=d.add||'';$('nm').value=d.nm||''};
 window.claude?.hot?.snapshot?.(()=>({add:$('add').value,nm:$('nm').value}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-all();note(st.t?'前回のワードを読み込みました。':'');connect().catch(()=>{});
+all();note(st.t?'前回のワードを読み込みました。':'');connect().catch(()=>{});pull();setInterval(pull,60000);document.addEventListener('visibilitychange',pull);
 }
 </script>
 </body>
