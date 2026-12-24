@@ -111,6 +111,7 @@ textarea{display:block;resize:vertical;line-height:1.5}
     <h2>ルーレットのワード <span id="cnt"></span></h2>
     <p id="smp">いま入っているのは見本です。「すべて消す」で空にしてから、本番のワードを入れてください。</p>
     <textarea id="add" rows="3" aria-label="追加するワード" placeholder="ワードを入力（改行すると、まとめて追加できます）"></textarea>
+    <p style="margin-top:8px">後ろに（1.5倍）（2倍）（3倍）と書くと、その幅になります。広いほど当たりやすくなり、（　）は盤面に出ません。</p>
     <div class="row"><button class="go" id="addb">追加する</button><button id="mix">並びをまぜる</button><button id="clr">すべて消す</button></div>
     <ul id="rows"></ul>
     <p id="sav" role="status"></p>
@@ -206,38 +207,43 @@ function wrap(tk,cap,em){
   const L=[];let i=0;
   for(const c of cap){let t='',w=0;while(i<tk.length){if(!t&&!tk[i].trim()){i++;continue}const e=em(tk[i]);if(w+e>c&&tk[i].trim())break;t+=tk[i];w+=e;i++}if(!t.trim())return i<tk.length?null:L;L.push(t.trim())}
   return i<tk.length?null:L}
-function setText(g,s,R,a,n){ // 扇形に全文が入る、いちばん大きい字と行分けを探す
-  const tan=n<3?9:Math.tan(a/2),M={},em=t=>M[t]??=g.measureText(t).width/100;g.font='900 100px '+FONT;
+// 末尾の（1.5倍）（2倍）などは幅の指定。表示には出さない
+const MUL=/\s*[（(]\s*([\d０-９]+(?:[.．][\d０-９]+)?)\s*倍\s*[)）]\s*$/;
+const lab=s=>s.replace(MUL,'').trim(),mul=s=>{const m=s.match(MUL),v=m?+m[1].normalize('NFKC'):1;return v>0?Math.min(20,Math.max(.2,v)):1};
+let E=[0]; // 各ワードの境目（0〜1）
+function setText(g,s,R,a){ // 扇形に全文が入る、いちばん大きい字と行分けを探す
+  const tan=a>2.6?9:Math.tan(a/2),M={},em=t=>M[t]??=g.measureText(t).width/100;g.font='900 100px '+FONT;
   const go=tk=>{for(let z=R*.17;z>R*.012;z*=.975)for(let k=1;k<7;k++){
     const cap=Array.from({length:k},(_,j)=>(R*.94-Math.max(R*.16,(Math.abs(j-(k-1)/2)*z*1.08+z*.47)/tan))/z);
     if(cap[0]<1.5)break;const L=wrap(tk,cap,em);if(L&&L.length===k)return{L,z}}return{L:[s],z:R*.012}};
   const A=go(parts(s)),B=go(parts(s,s.match(NUM)));return B.z>A.z*1.2?B:A}
 function face(){
-  live=st.items.filter(i=>i.on&&i.n.trim());
+  live=st.items.filter(i=>i.on&&lab(i.n));
+  const sum=live.reduce((t,i)=>t+mul(i.n),0);E=[0];live.forEach(i=>E.push(E.at(-1)+mul(i.n)/sum));
   const c=$('face'),w=c.clientWidth;if(!w)return;
   const S=Math.round(w*Math.min(2,devicePixelRatio||1));c.width=c.height=S;
   const g=c.getContext('2d'),R=S/2,n=live.length;g.translate(R,R);
   if(!n){g.fillStyle='#7a0b1f';g.arc(0,0,R,0,TAU);g.fill();now();return}
-  const a=TAU/n;
   live.forEach((it,i)=>{
+    const a=(E[i+1]-E[i])*TAU;
     const k=i===n-1&&n>1&&i%4===0?ALT:COL[i%4];
-    g.save();g.rotate(i*a-Math.PI/2);
+    g.save();g.rotate(E[i]*TAU-Math.PI/2);
     const gr=g.createRadialGradient(0,0,R*.15,0,0,R);gr.addColorStop(0,k[1]);gr.addColorStop(.75,k[0]);gr.addColorStop(1,k[1]);
     g.beginPath();g.moveTo(0,0);g.arc(0,0,R,0,a);g.closePath();g.fillStyle=gr;g.fill();
     // 文字：外周から中心へ。1行と2行のうち大きく入る方を使う
     g.rotate(a/2);
-    const{L,z}=setText(g,it.n.trim(),R,a,n);
+    const{L,z}=setText(g,lab(it.n),R,a);
     g.font=`900 ${z}px ${FONT}`;g.fillStyle=k[2];g.textAlign='right';g.textBaseline='middle';
     L.forEach((x,j)=>g.fillText(x,R*.94,(j-(L.length-1)/2)*z*1.08));
     g.restore();
   });
-  for(let i=0;i<n;i++){g.save();g.rotate(i*a-Math.PI/2);if(n>1){g.strokeStyle='#f3d07a';g.lineWidth=R*.009;g.beginPath();g.moveTo(0,0);g.lineTo(R,0);g.stroke()}g.fillStyle='#fff3c4';g.beginPath();g.arc(R*.97,0,R*.013,0,TAU);g.fill();g.restore()}
+  for(let i=0;i<n;i++){g.save();g.rotate(E[i]*TAU-Math.PI/2);if(n>1){g.strokeStyle='#f3d07a';g.lineWidth=R*.009;g.beginPath();g.moveTo(0,0);g.lineTo(R,0);g.stroke()}g.fillStyle='#fff3c4';g.beginPath();g.arc(R*.97,0,R*.013,0,TAU);g.fill();g.restore()}
   now();
 }
-const at=()=>Math.floor((((-rot%360)+360)%360)/360*live.length)%live.length;
+const at=()=>{const p=(((-rot%360)+360)%360)/360,i=E.findIndex((e,j)=>j&&p<e);return i<1?live.length-1:i-1};
 const wide=s=>[...s].reduce((a,c)=>a+(/[ -~｡-ﾟ]/.test(c)?.6:1),0);
 function say(t){const e=$('now'),w=e.clientWidth-24,n=wide(t);let z=0;for(let k=1;k<5;k++)z=Math.max(z,Math.min(24,k*w/(n*(k>1?1.14:1.02)),60/k/1.16));e.style.fontSize=z+'px';e.textContent=t;while(e.scrollHeight>e.clientHeight&&z>9)e.style.fontSize=(z*=.94)+'px'}
-function now(){say(live.length?live[at()].n:'ワードを入れてください');$('spin').disabled=busy||!live.length}
+function now(){say(live.length?lab(live[at()].n):'ワードを入れてください');$('spin').disabled=busy||!live.length}
 
 /* ---- 音 ---- */
 let ac;
@@ -251,22 +257,22 @@ function rnd(n){const m=Math.floor(2**32/n)*n,b=new Uint32Array(1);do crypto.get
 function spin(){
   if(busy||!live.length||$('dlg').open)return;
   wake();clearToast();document.activeElement?.blur();
-  const n=live.length,i=rnd(n),a=360/n,goal=(i+.5+(Math.random()-.5)*.84)*a,sec=+st.len||9;
+  const u=rnd(2**30)/2**30,i=Math.max(0,E.findIndex((e,j)=>j&&u<e)-1),goal=(E[i]+(E[i+1]-E[i])*(.5+(Math.random()-.5)*.84))*360,sec=+st.len||9;
   const from=rot,dist=360*Math.round(sec*.85+1)+((((-goal-from)%360)+360)%360);
   busy=true;$('wheel').classList.add('run');$('spin').textContent='回転中…';lock();
   let last=at(),kick=0,heard=0;const t0=performance.now();
   const f=t=>{
     const p=Math.min(1,Math.max(0,(t-t0)/sec/1000));
     rot=from+dist*(1-(1-p)**3.6);$('face').style.transform=`rotate(${rot}deg)`;
-    const k=at();if(k!==last){last=k;kick=1;say(live[k].n);if(t-heard>38){heard=t;tick()}}
+    const k=at();if(k!==last){last=k;kick=1;say(lab(live[k].n));if(t-heard>38){heard=t;tick()}}
     kick*=.8;$('pin').setAttribute('transform',`rotate(${-13*kick} 0 -104)`);
     p<1?requestAnimationFrame(f):setTimeout(()=>finish(live[i]),700);
   };
   requestAnimationFrame(f);
 }
 function finish(it){
-  rot%=360;st.hist.push({id:it.id,n:it.n,at:Date.now()});if(st.rm)it.on=false;save();
-  const w=$('won'),W=Math.min(innerWidth*.92,1000)*.8;w.textContent=it.n;w.style.fontSize=Math.max(30,Math.min(104,W*1.75/it.n.length,W/5))+'px';
+  rot%=360;const nm=lab(it.n);st.hist.push({id:it.id,n:nm,at:Date.now()});if(st.rm)it.on=false;save();
+  const w=$('won'),W=Math.min(innerWidth*.92,1000)*.8;w.textContent=nm;w.style.fontSize=Math.max(30,Math.min(104,W*1.75/nm.length,W/5))+'px';
   $('dlg').showModal();$('ok').focus();fanfare();if(!calm)confetti();
 }
 $('dlg').onclose=()=>{busy=false;$('wheel').classList.remove('run');$('spin').textContent='ルーレットを回す';adopt();all();$('spin').focus({preventScroll:true})};
@@ -288,7 +294,7 @@ function toast(m,u){$('toast').firstChild.textContent=m;undo=u;$('toast').lastCh
 function clearToast(){$('toast').hidden=true}
 $('toast').lastChild.onclick=()=>{undo?.();clearToast()};
 const change=(m,fn)=>{if(busy)return;const b=JSON.stringify(st);fn();save();all();if(m)toast(m,()=>{if(busy)return;st=JSON.parse(b);save();all()})};
-const count=()=>{const n=st.items.filter(i=>i.on&&i.n.trim()).length;$('cnt').textContent=`${n}件が盤面に表示中`;$('smp').hidden=!st.smp};
+const count=()=>{const n=st.items.filter(i=>i.on&&lab(i.n)).length;$('cnt').textContent=`${n}件が盤面に表示中`;$('smp').hidden=!st.smp};
 const lock=()=>document.querySelectorAll('.panel button,.panel input:not(#nm),.panel select').forEach(e=>e.disabled=busy);
 let ft;
 function drawRows(){
